@@ -1,0 +1,314 @@
+---
+---
+
+<canvas id="geo-canvas" aria-hidden="true"></canvas>
+
+<style>
+  #geo-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+</style>
+
+<script>
+const canvas = document.getElementById('geo-canvas') as HTMLCanvasElement;
+const ctx = canvas.getContext('2d')!;
+
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isLight = () =>
+  document.documentElement.getAttribute('data-theme') === 'light';
+
+let W = 0, H = 0;
+let running = false;
+const mouse = { x: -9999, y: -9999, active: false };
+
+/* ── 涟漪 ── */
+interface Ripple { x: number; y: number; r: number; life: number; }
+const ripples: Ripple[] = [];
+
+/* ── 几何体 ── */
+type ShapeType = 'rect' | 'triangle' | 'circle' | 'cross';
+interface GeoShape {
+  type: ShapeType;
+  x: number; y: number;
+  w: number; h: number;
+  vx: number; vy: number;
+  angle: number; va: number;
+}
+
+const shapes: GeoShape[] = [];
+
+function resize() {
+  W = window.innerWidth;
+  H = window.innerHeight;
+  // 高清屏适配：按设备像素比放大画布（上限 2）
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function makeShape(type: ShapeType): GeoShape {
+  return {
+    type,
+    x: Math.random() * W,
+    y: Math.random() * H,
+    w: 60 + Math.random() * 100,
+    h: 60 + Math.random() * 100,
+    vx: (Math.random() - 0.5) * 0.35,
+    vy: (Math.random() - 0.5) * 0.35,
+    angle: Math.random() * Math.PI * 2,
+    va: (Math.random() - 0.5) * 0.0018,
+  };
+}
+
+function initShapes() {
+  shapes.length = 0;
+  const types: ShapeType[] = ['rect', 'circle', 'triangle', 'rect', 'cross', 'triangle', 'circle'];
+  for (const t of types) shapes.push(makeShape(t));
+}
+
+/* ── 格线 ── */
+function drawGrid() {
+  const step = 40;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(0,0,0,0.055)';
+  ctx.lineWidth = 0.6;
+
+  for (let x = 0; x <= W; x += step) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let y = 0; y <= H; y += step) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+
+  // 加粗每 5 格主线
+  ctx.strokeStyle = 'rgba(0,0,0,0.10)';
+  ctx.lineWidth = 0.9;
+  for (let x = 0; x <= W; x += step * 5) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let y = 0; y <= H; y += step * 5) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ── 几何形状 ── */
+function drawShape(s: GeoShape) {
+  ctx.save();
+  ctx.translate(s.x, s.y);
+  ctx.rotate(s.angle);
+  ctx.strokeStyle = '#e63946';
+  ctx.lineWidth = 1.1;
+  ctx.globalAlpha = 0.13;
+
+  const hw = s.w / 2, hh = s.h / 2;
+
+  if (s.type === 'rect') {
+    ctx.strokeRect(-hw, -hh, s.w, s.h);
+    // 内层小矩形，建筑感
+    ctx.globalAlpha = 0.06;
+    ctx.strokeRect(-hw * 0.6, -hh * 0.6, s.w * 0.6, s.h * 0.6);
+
+  } else if (s.type === 'circle') {
+    ctx.beginPath();
+    ctx.arc(0, 0, hw, 0, Math.PI * 2);
+    ctx.stroke();
+    // 内圆
+    ctx.globalAlpha = 0.06;
+    ctx.beginPath();
+    ctx.arc(0, 0, hw * 0.5, 0, Math.PI * 2);
+    ctx.stroke();
+
+  } else if (s.type === 'triangle') {
+    const r = hw;
+    ctx.beginPath();
+    ctx.moveTo(0, -r);
+    ctx.lineTo(r * 0.866, r * 0.5);
+    ctx.lineTo(-r * 0.866, r * 0.5);
+    ctx.closePath();
+    ctx.stroke();
+
+  } else if (s.type === 'cross') {
+    const arm = hw;
+    const th = arm * 0.28;
+    ctx.beginPath();
+    ctx.moveTo(-arm, -th); ctx.lineTo(-th, -th);
+    ctx.lineTo(-th, -arm); ctx.lineTo(th, -arm);
+    ctx.lineTo(th, -th);  ctx.lineTo(arm, -th);
+    ctx.lineTo(arm, th);  ctx.lineTo(th, th);
+    ctx.lineTo(th, arm);  ctx.lineTo(-th, arm);
+    ctx.lineTo(-th, th);  ctx.lineTo(-arm, th);
+    ctx.closePath();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function updateShapes() {
+  for (const s of shapes) {
+    s.x += s.vx; s.y += s.vy; s.angle += s.va;
+    if (s.x < -200) s.x = W + 200;
+    if (s.x > W + 200) s.x = -200;
+    if (s.y < -200) s.y = H + 200;
+    if (s.y > H + 200) s.y = -200;
+  }
+}
+
+/* ── 十字准星 ── */
+function drawCrosshair() {
+  if (!mouse.active) return;
+  const { x, y } = mouse;
+
+  ctx.save();
+
+  // 虚线横竖轴
+  ctx.setLineDash([5, 5]);
+  ctx.strokeStyle = '#e63946';
+  ctx.lineWidth = 0.7;
+  ctx.globalAlpha = 0.55;
+
+  ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+
+  ctx.setLineDash([]);
+
+  // 中心实心点
+  ctx.globalAlpha = 0.9;
+  ctx.beginPath();
+  ctx.arc(x, y, 3, 0, Math.PI * 2);
+  ctx.fillStyle = '#e63946';
+  ctx.fill();
+
+  // 四角小刻度
+  const tick = 10, gap = 6;
+  ctx.lineWidth = 1.2;
+  [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([dx, dy]) => {
+    ctx.beginPath();
+    ctx.moveTo(x + dx * gap,  y + dy * gap);
+    ctx.lineTo(x + dx * (gap + tick), y + dy * gap);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + dx * gap, y + dy * gap);
+    ctx.lineTo(x + dx * gap, y + dy * (gap + tick));
+    ctx.stroke();
+  });
+
+  // 坐标标注
+  const label = `${Math.round(x)} × ${Math.round(y)}`;
+  ctx.font = '10px "Space Mono", monospace';
+  ctx.fillStyle = '#e63946';
+  ctx.globalAlpha = 0.75;
+  const lx = x + 18 > W - 90 ? x - 90 : x + 18;
+  const ly = y < 22 ? y + 22 : y - 10;
+  ctx.fillText(label, lx, ly);
+
+  ctx.restore();
+}
+
+/* ── 扩散圆环 ── */
+function drawRipples() {
+  for (let i = ripples.length - 1; i >= 0; i--) {
+    const rp = ripples[i];
+    rp.r  += 2.8;
+    rp.life -= 0.022;
+    if (rp.life <= 0) { ripples.splice(i, 1); continue; }
+
+    ctx.save();
+    ctx.strokeStyle = '#e63946';
+
+    // 外环
+    ctx.lineWidth = 1.5;
+    ctx.globalAlpha = rp.life * 0.55;
+    ctx.beginPath(); ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2); ctx.stroke();
+
+    // 中环
+    if (rp.r > 24) {
+      ctx.lineWidth = 0.8;
+      ctx.globalAlpha = rp.life * 0.25;
+      ctx.beginPath(); ctx.arc(rp.x, rp.y, rp.r * 0.6, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // 内圆点
+    if (rp.r < 30) {
+      ctx.globalAlpha = (1 - rp.r / 30) * 0.7;
+      ctx.fillStyle = '#e63946';
+      ctx.beginPath(); ctx.arc(rp.x, rp.y, 3, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.restore();
+  }
+}
+
+/* ── 静态渲染（"减少动画"用户：只画安静的格线和几何）── */
+function renderStatic() {
+  ctx.clearRect(0, 0, W, H);
+  drawGrid();
+  for (const s of shapes) drawShape(s);
+}
+
+/* ── 主循环（暗色模式自动休眠，不再空转）── */
+function loop() {
+  if (!isLight()) {
+    running = false;
+    ctx.clearRect(0, 0, W, H);
+    return;
+  }
+
+  ctx.clearRect(0, 0, W, H);
+  drawGrid();
+  updateShapes();
+  for (const s of shapes) drawShape(s);
+  drawCrosshair();
+  drawRipples();
+
+  requestAnimationFrame(loop);
+}
+
+function start() {
+  if (!isLight()) return;
+  if (reduceMotion) {
+    renderStatic();
+    return;
+  }
+  if (running) return;
+  running = true;
+  requestAnimationFrame(loop);
+}
+
+/* 监听主题切换：切到亮色时唤醒，切到暗色时循环自行停止 */
+new MutationObserver(() => {
+  if (isLight()) start();
+  else if (reduceMotion) ctx.clearRect(0, 0, W, H);
+}).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+/* ── 事件 ── */
+window.addEventListener('mousemove', (e) => {
+  mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true;
+}, { passive: true });
+
+window.addEventListener('mouseleave', () => { mouse.active = false; });
+
+window.addEventListener('click', (e) => {
+  if (!isLight() || reduceMotion) return;
+  // 点击链接或按钮时不触发涟漪，只在空白处响应
+  if (e.target instanceof Element && e.target.closest('a, button')) return;
+  ripples.push({ x: e.clientX, y: e.clientY, r: 0, life: 1 });
+}, { passive: true });
+
+window.addEventListener('resize', () => {
+  resize();
+  initShapes();
+  if (reduceMotion && isLight()) renderStatic();
+}, { passive: true });
+
+/* ── 启动 ── */
+resize();
+initShapes();
+start();
+</script>

@@ -1,0 +1,152 @@
+---
+---
+
+<nav class="nav">
+  <div class="container nav-inner">
+    <a href="/" class="nav-logo">
+      <span class="logo-bracket">[</span>aitrealmaker<span class="logo-bracket">]</span>
+    </a>
+    <div class="nav-right">
+      <ul class="nav-links">
+        <li><a href="#projects">项目</a></li>
+        <li><a href="#contact">联系</a></li>
+      </ul>
+
+      <!-- 主题切换按钮 -->
+      <button id="theme-toggle" class="theme-btn" aria-label="切换主题" type="button">
+        <!-- 太阳（当前暗色 → 点击切亮色） -->
+        <svg id="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"
+            stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <!-- 月亮（当前亮色 → 点击切暗色） -->
+        <svg id="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="display:none">
+          <path d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z"
+            stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</nav>
+
+<script>
+  const root = document.documentElement;
+  const btn  = document.getElementById('theme-toggle')!;
+  const sun  = document.getElementById('icon-sun')!;
+  const moon = document.getElementById('icon-moon')!;
+
+  function applyTheme(theme: string) {
+    root.setAttribute('data-theme', theme);
+    localStorage.setItem('theme', theme);
+    // 暗色时显示太阳（点击 → 切亮），亮色时显示月亮（点击 → 切暗）
+    sun.style.display  = theme === 'dark'  ? 'block' : 'none';
+    moon.style.display = theme === 'light' ? 'block' : 'none';
+  }
+
+  btn.addEventListener('click', () => {
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.classList.add('theme-transitioning');
+    applyTheme(next);
+    setTimeout(() => root.classList.remove('theme-transitioning'), 400);
+  });
+
+  // 初始化图标（主题已由 head 脚本设置，这里只需更新图标）
+  applyTheme(root.getAttribute('data-theme') || 'dark');
+</script>
+
+<style>
+  .nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    height: var(--nav-h);
+    background: rgba(13,17,23,0.92);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  [data-theme="light"] .nav {
+    background: rgba(247,247,245,0.92);
+  }
+
+  .nav-inner {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .nav-logo {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--text);
+    transition: color 0.2s;
+  }
+
+  .nav-logo:hover { color: var(--accent); }
+  .logo-bracket   { color: var(--accent); }
+
+  .nav-right {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+    list-style: none;
+  }
+
+  .nav-links a {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-2);
+    transition: color 0.2s;
+    position: relative;
+  }
+
+  .nav-links a::after {
+    content: '';
+    position: absolute;
+    bottom: -2px; left: 0;
+    width: 0; height: 1px;
+    background: var(--accent);
+    transition: width 0.2s;
+  }
+
+  .nav-links a:hover { color: var(--accent); }
+  .nav-links a:hover::after { width: 100%; }
+
+  /* 切换按钮 */
+  .theme-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-2);
+    width: 32px; height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s, background 0.2s;
+    flex-shrink: 0;
+  }
+
+  .theme-btn:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  @media (max-width: 480px) {
+    .nav-links { gap: 20px; }
+    .nav-logo  { font-size: 13px; }
+  }
+</style>

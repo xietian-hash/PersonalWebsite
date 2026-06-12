@@ -1,0 +1,764 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import SpaceCanvas from '../components/SpaceCanvas.astro';
+import GeoCanvas from '../components/GeoCanvas.astro';
+
+const projects = [
+  {
+    id: '01',
+    name: '项目名称一',
+    desc: '这里填写项目的简短介绍，说明它解决了什么问题，或者有什么独特之处。建议两到三行。',
+    tags: ['AI', 'Web', '工具'],
+    status: '已上线',
+    color: '#00D4FF',
+    url: '#',
+  },
+  {
+    id: '02',
+    name: '项目名称二',
+    desc: '这里填写项目的简短介绍，说明它解决了什么问题，或者有什么独特之处。建议两到三行。',
+    tags: ['产品', '设计', 'App'],
+    status: '进行中',
+    color: '#a78bfa',
+    url: '#',
+  },
+  {
+    id: '03',
+    name: '项目名称三',
+    desc: '这里填写项目的简短介绍，说明它解决了什么问题，或者有什么独特之处。建议两到三行。',
+    tags: ['自动化', 'AI', '效率'],
+    status: '已上线',
+    color: '#34d399',
+    url: '#',
+  },
+  {
+    id: '04',
+    name: '项目名称四',
+    desc: '这里填写项目的简短介绍，说明它解决了什么问题，或者有什么独特之处。建议两到三行。',
+    tags: ['开源', '工具', '数据'],
+    status: '开发中',
+    color: '#fbbf24',
+    url: '#',
+  },
+];
+
+const stats = [
+  { value: '04', label: '个人项目' },
+  { value: '--', label: '年经验' },
+  { value: '--', label: '在这里写' },
+];
+
+const projectJsonLd = projects.map((p) => ({
+  '@type': 'CreativeWork',
+  '@id': `https://aitrealmaker.com/#project-${p.id}`,
+  name: p.name,
+  description: p.desc,
+  author: { '@id': 'https://aitrealmaker.com/#person' },
+  url: p.url === '#' ? 'https://aitrealmaker.com' : p.url,
+}));
+---
+
+<Layout>
+  <script type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@graph': projectJsonLd })} />
+
+  <!-- 双画布：暗色=星空，亮色=几何 -->
+  <SpaceCanvas />
+  <GeoCanvas />
+
+  <Nav />
+
+  <main>
+
+    <!-- ─── HERO ──────────────────────────────────────────── -->
+    <section class="hero" id="home">
+      <div class="container hero-content">
+
+        <!-- 状态标签 -->
+        <div class="status-badge">
+          <span class="status-dot"></span>
+          <span>活跃中</span>
+        </div>
+
+        <!-- 头像 -->
+        <div class="avatar-wrap">
+          <div class="avatar-placeholder">
+            <!--
+              ↓ 替换头像：
+              1. 将头像图片文件放入 public/ 目录（如 public/avatar.jpg）
+              2. 删除下方整个 <div class="avatar-placeholder"> ... </div>
+              3. 替换为：<img src="/avatar.jpg" alt="aitrealmaker" class="avatar-img" />
+            -->
+            <svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <circle cx="40" cy="28" r="16" fill="none" stroke="currentColor" stroke-width="2"/>
+              <path d="M10 72 Q10 52 40 52 Q70 52 70 72" fill="none" stroke="currentColor" stroke-width="2"/>
+            </svg>
+            <span class="avatar-hint">头像</span>
+          </div>
+          <div class="avatar-ring"></div>
+          <div class="avatar-ring-2"></div>
+        </div>
+
+        <!-- 名称 -->
+        <h1 class="hero-name">aitrealmaker</h1>
+
+        <!-- 身份标签 -->
+        <div class="identity-tags">
+          <!-- ↓ 替换成你自己的标签 -->
+          <span>独立开发者</span>
+          <span class="dot">·</span>
+          <span>AI 应用</span>
+          <span class="dot">·</span>
+          <span>产品思维</span>
+        </div>
+
+        <!-- 打字机 -->
+        <p class="hero-tagline">
+          <span class="prompt-char">&gt;&nbsp;</span>
+          <span id="typewriter"></span>
+          <span class="cursor" aria-hidden="true">_</span>
+        </p>
+
+        <!-- 个人简介 -->
+        <p class="hero-bio">
+          <!-- ↓ 替换成你的个人简介（1-2 句） -->
+          在 AI 时代独立构建产品与工具，关注技术如何真正解决问题。
+          热爱探索、动手实现，相信每个想法都值得被认真对待。
+        </p>
+
+        <!-- 统计数字 -->
+        <div class="stats-row">
+          {stats.map((s) => (
+            <div class="stat-item">
+              <span class="stat-value">{s.value}</span>
+              <span class="stat-label">{s.label}</span>
+            </div>
+          ))}
+        </div>
+
+        <!-- 引导 -->
+        <a href="#projects" class="scroll-hint" aria-label="查看项目">
+          <span>查看项目</span>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M8 3v10M3 9l5 5 5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </a>
+
+      </div>
+    </section>
+
+    <!-- ─── PROJECTS ──────────────────────────────────────── -->
+    <section class="projects-section" id="projects">
+      <div class="container">
+        <p class="section-label">Projects</p>
+        <div class="projects-grid">
+          {projects.map((p) => (
+            <a
+              href={p.url}
+              class="project-card"
+              target={p.url !== '#' ? '_blank' : undefined}
+              rel="noopener noreferrer"
+              style={`--card-color: ${p.color};`}
+            >
+              <!-- 顶部色条 -->
+              <div class="card-stripe"></div>
+
+              <div class="card-body">
+                <div class="card-head">
+                  <span class="card-id">{p.id}</span>
+                  <span class={`card-status ${p.status === '已上线' ? 'status-live' : p.status === '进行中' ? 'status-wip' : 'status-dev'}`}>
+                    {p.status}
+                  </span>
+                </div>
+
+                <h2 class="card-name">{p.name}</h2>
+                <p class="card-desc">{p.desc}</p>
+
+                <div class="card-footer">
+                  <div class="card-tags">
+                    {p.tags.map((t) => <span class="tag">{t}</span>)}
+                  </div>
+                  <svg class="card-arrow" width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                    <path d="M4 14L14 4M14 4H6M14 4v8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+              </div>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── CONTACT ───────────────────────────────────────── -->
+    <section class="contact-section" id="contact">
+      <div class="container">
+        <p class="section-label">Contact</p>
+        <div class="contact-grid">
+
+          <!-- 公众号 -->
+          <div class="contact-card">
+            <div class="contact-top">
+              <div class="contact-icon" style="color:#07c160">
+                <svg width="26" height="26" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <path d="M10.5 7C6.36 7 3 9.91 3 13.5c0 2.04 1.08 3.86 2.77 5.04L5 21l2.62-1.31A9.1 9.1 0 0010.5 20c.34 0 .68-.02 1.01-.05A6.5 6.5 0 0111 18.5c0-3.59 3.36-6.5 7.5-6.5.17 0 .34 0 .5.01C18.5 9.63 14.86 7 10.5 7z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                  <path d="M18.5 13c-3.31 0-6 2.24-6 5s2.69 5 6 5c.82 0 1.6-.15 2.31-.42L23 24l-.55-2.2A4.96 4.96 0 0024.5 18c0-2.76-2.69-5-6-5z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <div>
+                <h3 class="contact-title">微信公众号</h3>
+                <p class="contact-sub">关注获取最新内容</p>
+              </div>
+            </div>
+            <!--
+              ↓ 替换公众号二维码：
+              1. 将图片放入 public/qr-mp.jpg
+              2. 删除 <div class="qr-placeholder"> ... </div>
+              3. 替换为：<img src="/qr-mp.jpg" alt="公众号二维码" class="qr-img" />
+            -->
+            <div class="qr-placeholder">
+              <svg width="72" height="72" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <rect x="4" y="4" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3"/>
+                <rect x="12" y="12" width="14" height="14" fill="currentColor"/>
+                <rect x="46" y="4" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3"/>
+                <rect x="54" y="12" width="14" height="14" fill="currentColor"/>
+                <rect x="4" y="46" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3"/>
+                <rect x="12" y="54" width="14" height="14" fill="currentColor"/>
+                <rect x="46" y="46" width="8" height="8" fill="currentColor"/>
+                <rect x="58" y="46" width="8" height="8" fill="currentColor"/>
+                <rect x="46" y="58" width="8" height="8" fill="currentColor"/>
+                <rect x="66" y="66" width="8" height="8" fill="currentColor"/>
+              </svg>
+              <span class="qr-label">扫码关注公众号</span>
+            </div>
+          </div>
+
+          <!-- 个人微信 -->
+          <div class="contact-card">
+            <div class="contact-top">
+              <div class="contact-icon" style="color:#00D4FF">
+                <svg width="26" height="26" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <circle cx="14" cy="10" r="5" stroke="currentColor" stroke-width="1.5"/>
+                  <path d="M4 24c0-5.52 4.48-9 10-9s10 3.48 10 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <div>
+                <h3 class="contact-title">个人微信</h3>
+                <p class="contact-sub">扫码直接添加</p>
+              </div>
+            </div>
+            <!--
+              ↓ 替换个人微信二维码：
+              1. 将图片放入 public/qr-wechat.jpg
+              2. 删除 <div class="qr-placeholder"> ... </div>
+              3. 替换为：<img src="/qr-wechat.jpg" alt="个人微信二维码" class="qr-img" />
+            -->
+            <div class="qr-placeholder">
+              <svg width="72" height="72" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <rect x="4" y="4" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3"/>
+                <rect x="12" y="12" width="14" height="14" fill="currentColor"/>
+                <rect x="46" y="4" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3"/>
+                <rect x="54" y="12" width="14" height="14" fill="currentColor"/>
+                <rect x="4" y="46" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3"/>
+                <rect x="12" y="54" width="14" height="14" fill="currentColor"/>
+                <rect x="58" y="46" width="8" height="8" fill="currentColor"/>
+                <rect x="46" y="58" width="8" height="8" fill="currentColor"/>
+                <rect x="66" y="46" width="8" height="8" fill="currentColor"/>
+                <rect x="46" y="66" width="18" height="8" fill="currentColor"/>
+              </svg>
+              <span class="qr-label">扫码添加微信</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <Footer />
+</Layout>
+
+<!-- 占位 QR 图标组件（内联 macro） -->
+<script>
+  // 打字机效果
+  const phrases = [
+    'Building in the AI era.',
+    'Making ideas real.',
+    'AI · Products · Ideas.',
+  ];
+  let pi = 0, ci = 0, del = false;
+  const el = document.getElementById('typewriter');
+  if (el) {
+    (function tick() {
+      const p = phrases[pi];
+      el.textContent = del ? p.slice(0, ci--) : p.slice(0, ci++);
+      if (!del && ci > p.length) { del = true; setTimeout(tick, 2000); return; }
+      if (del && ci < 0) { del = false; pi = (pi + 1) % phrases.length; ci = 0; }
+      setTimeout(tick, del ? 38 : 72);
+    })();
+  }
+</script>
+
+<style>
+  /* 确保 main 内容在 canvas 之上 */
+  main { position: relative; z-index: 1; }
+
+  /* ── Hero ── */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-top: var(--nav-h);
+  }
+
+  .hero-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 20px;
+    padding: 60px 0 100px;
+    animation: fadeInUp 0.8s ease both;
+  }
+
+  /* 状态徽章 */
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    padding: 5px 14px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--text-2);
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #34d399;
+    box-shadow: 0 0 6px #34d399;
+    animation: blink 2s ease-in-out infinite;
+  }
+
+  /* 头像 */
+  .avatar-wrap {
+    position: relative;
+    width: 110px;
+    height: 110px;
+    margin: 8px 0 4px;
+  }
+
+  .avatar-placeholder {
+    width: 110px;
+    height: 110px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    color: var(--text-3);
+    position: relative;
+    z-index: 1;
+  }
+
+  .avatar-placeholder svg {
+    width: 42px;
+    height: 42px;
+  }
+
+  .avatar-hint {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.1em;
+  }
+
+  /* 头像替换后使用的 class */
+  :global(.avatar-img) {
+    width: 110px;
+    height: 110px;
+    object-fit: cover;
+    position: relative;
+    z-index: 1;
+  }
+
+  .avatar-ring {
+    position: absolute;
+    inset: -7px;
+    border: 1px solid var(--accent);
+    opacity: 0.35;
+    pointer-events: none;
+  }
+
+  .avatar-ring-2 {
+    position: absolute;
+    inset: -14px;
+    border: 1px solid var(--accent);
+    opacity: 0.12;
+    pointer-events: none;
+  }
+
+  /* 名称 */
+  .hero-name {
+    font-family: var(--font-mono);
+    font-size: clamp(28px, 6vw, 54px);
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--text);
+    line-height: 1.1;
+  }
+
+  /* 身份标签 */
+  .identity-tags {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: var(--text-2);
+  }
+
+  .identity-tags .dot {
+    color: var(--accent);
+    opacity: 0.5;
+  }
+
+  /* 打字机 */
+  .hero-tagline {
+    font-family: var(--font-mono);
+    font-size: clamp(13px, 2vw, 16px);
+    color: var(--text-2);
+    display: flex;
+    align-items: baseline;
+    gap: 2px;
+    min-height: 1.6em;
+  }
+
+  .prompt-char { color: var(--accent); }
+
+  .cursor {
+    color: var(--accent);
+    animation: blink 1s step-end infinite;
+    font-weight: 700;
+  }
+
+  /* 简介 */
+  .hero-bio {
+    max-width: 480px;
+    font-size: 14px;
+    color: var(--text-2);
+    line-height: 1.8;
+    margin-top: -4px;
+  }
+
+  /* 统计数字 */
+  .stats-row {
+    display: flex;
+    gap: 40px;
+    margin-top: 8px;
+    padding: 20px 32px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .stat-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .stat-value {
+    font-family: var(--font-mono);
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--text-3);
+    text-transform: uppercase;
+  }
+
+  /* 引导 */
+  .scroll-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    color: var(--text-3);
+    border: 1px solid var(--border);
+    padding: 10px 20px;
+    background: var(--surface);
+    transition: color 0.2s, border-color 0.2s, background 0.2s;
+  }
+
+  .scroll-hint:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  /* ── Projects ── */
+  .projects-section { padding: 100px 0; }
+
+  .projects-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+  }
+
+  .project-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    transition: background 0.2s;
+    cursor: pointer;
+    overflow: hidden;
+  }
+
+  .project-card:hover {
+    background: var(--surface);
+  }
+
+  .project-card:hover .card-arrow {
+    color: var(--card-color);
+    transform: translate(3px, -3px);
+  }
+
+  .project-card:hover .card-stripe {
+    opacity: 1;
+  }
+
+  /* 顶部色条 */
+  .card-stripe {
+    height: 3px;
+    background: var(--card-color);
+    opacity: 0.5;
+    transition: opacity 0.2s;
+  }
+
+  .card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 28px 26px;
+    flex: 1;
+  }
+
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .card-id {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: var(--card-color);
+    opacity: 0.7;
+  }
+
+  .card-status {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    padding: 3px 9px;
+    border-radius: 2px;
+  }
+
+  .status-live  { color: #34d399; border: 1px solid rgba(52,211,153,0.3); background: rgba(52,211,153,0.06); }
+  .status-wip   { color: #fbbf24; border: 1px solid rgba(251,191,36,0.3); background: rgba(251,191,36,0.06); }
+  .status-dev   { color: #8b949e; border: 1px solid var(--border);        background: transparent; }
+
+  .card-arrow {
+    color: var(--text-3);
+    transition: color 0.2s, transform 0.2s;
+  }
+
+  .card-name {
+    font-family: var(--font-mono);
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.3;
+  }
+
+  .card-desc {
+    font-size: 13px;
+    color: var(--text-2);
+    line-height: 1.75;
+    flex: 1;
+  }
+
+  .card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-top: 4px;
+  }
+
+  .card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .tag {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    color: var(--text-3);
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+  }
+
+  /* ── Contact ── */
+  .contact-section { padding: 100px 0 40px; }
+
+  .contact-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    max-width: 600px;
+  }
+
+  .contact-card {
+    border: 1px solid var(--border);
+    padding: 28px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    background: var(--surface);
+    transition: border-color 0.2s;
+  }
+
+  .contact-card:hover { border-color: var(--border-2); }
+
+  .contact-top {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+  }
+
+  .contact-icon { line-height: 0; flex-shrink: 0; }
+
+  .contact-title {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: 0.04em;
+  }
+
+  .contact-sub {
+    font-size: 12px;
+    color: var(--text-3);
+    margin-top: 2px;
+  }
+
+  .qr-placeholder {
+    width: 140px;
+    height: 140px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: var(--text-3);
+  }
+
+  /* QR 替换后使用的 class */
+  :global(.qr-img) {
+    width: 140px;
+    height: 140px;
+    object-fit: cover;
+  }
+
+  .qr-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    color: var(--text-3);
+  }
+
+  /* ── 响应式 ── */
+  @media (max-width: 700px) {
+    .projects-grid { grid-template-columns: 1fr; }
+    .contact-grid  { grid-template-columns: 1fr; max-width: 340px; }
+    .stats-row     { gap: 24px; padding: 16px 20px; }
+  }
+
+  @media (max-width: 480px) {
+    .hero-content { padding: 40px 0 80px; }
+    .avatar-wrap, .avatar-placeholder { width: 90px; height: 90px; }
+    .card-body { padding: 22px 18px; }
+  }
+
+  /* ── 白天模式专属 ── */
+
+  /* GeoCanvas 默认隐藏，亮色时显示 */
+  :global(#geo-canvas) {
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+  :global([data-theme="light"] #geo-canvas) {
+    opacity: 1;
+  }
+
+  /* 头像框在亮色下改为红色 */
+  :global([data-theme="light"]) .avatar-ring {
+    border-color: var(--accent);
+    opacity: 0.5;
+  }
+  :global([data-theme="light"]) .avatar-ring-2 {
+    border-color: var(--accent);
+    opacity: 0.15;
+  }
+
+  /* 亮色下卡片悬停加轻微阴影 */
+  :global([data-theme="light"]) .project-card:hover {
+    box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+  }
+
+  /* 亮色下 stats-row 加底部强调线 */
+  :global([data-theme="light"]) .stats-row {
+    border-bottom: 2px solid var(--accent);
+  }
+
+  /* 亮色下 section-label 粗一点 */
+  :global([data-theme="light"]) .section-label {
+    font-weight: 700;
+  }
+
+  /* 亮色下 contact-card 悬停阴影 */
+  :global([data-theme="light"]) .contact-card:hover {
+    box-shadow: 0 2px 16px rgba(0,0,0,0.07);
+    border-color: var(--accent);
+  }
+</style>

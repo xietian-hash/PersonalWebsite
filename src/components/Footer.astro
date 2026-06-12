@@ -1,0 +1,46 @@
+---
+const year = new Date().getFullYear();
+---
+
+<footer class="footer">
+  <div class="container footer-inner">
+    <span class="footer-name">aitrealmaker</span>
+    <span class="footer-copy">© <span id="footer-year">{year}</span> &nbsp;·&nbsp; All rights reserved</span>
+  </div>
+</footer>
+
+<script>
+  // 年份实时计算，避免静态构建后过期
+  const yearEl = document.getElementById('footer-year');
+  if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+</script>
+
+<style>
+  .footer {
+    border-top: 1px solid var(--border);
+    padding: 28px 0;
+    margin-top: 80px;
+  }
+
+  .footer-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .footer-name {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+  }
+
+  .footer-copy {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-3);
+    letter-spacing: 0.04em;
+  }
+</style>

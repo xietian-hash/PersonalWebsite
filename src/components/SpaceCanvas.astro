@@ -1,0 +1,331 @@
+---
+---
+
+<canvas id="space-canvas" aria-hidden="true"></canvas>
+
+<style>
+  #space-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+
+  [data-theme="light"] #space-canvas {
+    opacity: 0;
+  }
+</style>
+
+<script>
+const canvas = document.getElementById('space-canvas') as HTMLCanvasElement;
+const ctx = canvas.getContext('2d')!;
+
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const isMobile = window.innerWidth < 768;
+const isDark = () => document.documentElement.getAttribute('data-theme') !== 'light';
+
+/* ── 工具 ── */
+const rand = (min: number, max: number) => Math.random() * (max - min) + min;
+
+/* ── 数据结构 ── */
+interface Star {
+  x: number; y: number;
+  vx: number; vy: number;
+  size: number; color: string;
+  baseOpacity: number;
+  twinkleSpeed: number; twinkleOffset: number;
+}
+
+interface Particle {
+  x: number; y: number;
+  vx: number; vy: number;
+  size: number; life: number; decay: number;
+  hue: number;
+}
+
+interface ShootingStar {
+  x: number; y: number;
+  vx: number; vy: number;
+  life: number; decay: number;
+  tailLen: number; hue: number;
+}
+
+/* ── 状态 ── */
+let W = 0, H = 0;
+let stars: Star[] = [];
+let particles: Particle[] = [];
+let shootingStars: ShootingStar[] = [];
+const mouse = { x: -2000, y: -2000 };
+const nebula = { x: -2000, y: -2000 };
+let nebulaHue = 200;
+let running = false;
+let lastShoot = 0;
+
+/* ── 星星颜色（按真实恒星光谱分类）── */
+const starPalette = [
+  { color: '#cce8ff', weight: 35 }, // 蓝白超巨星
+  { color: '#ffffff', weight: 30 }, // 白矮星
+  { color: '#fff4cc', weight: 20 }, // 黄矮星（类太阳）
+  { color: '#ffd0a0', weight: 10 }, // 橙巨星
+  { color: '#ff9966', weight: 5  }, // 红巨星
+];
+
+function pickStarColor() {
+  const r = Math.random() * 100;
+  let cum = 0;
+  for (const s of starPalette) {
+    cum += s.weight;
+    if (r < cum) return s.color;
+  }
+  return '#ffffff';
+}
+
+/* ── 初始化 ── */
+function resize() {
+  W = window.innerWidth;
+  H = window.innerHeight;
+  // 高清屏适配：按设备像素比放大画布（上限 2，避免 4K 屏过度耗电）
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function initStars() {
+  const count = isMobile ? 120 : 220;
+  stars = Array.from({ length: count }, () => ({
+    x: rand(0, W),
+    y: rand(0, H),
+    // 缓慢自然漂移，让手机端（无鼠标）也有动感
+    vx: rand(-0.05, 0.05),
+    vy: rand(-0.03, 0.03),
+    size: rand(0.3, isMobile ? 1.4 : 1.8),
+    color: pickStarColor(),
+    baseOpacity: rand(0.25, 0.85),
+    twinkleSpeed: rand(0.003, 0.018),
+    twinkleOffset: rand(0, Math.PI * 2),
+  }));
+}
+
+function spawnShootingStar() {
+  const angle = rand(0.3, 0.9);
+  const speed = rand(7, 14);
+  shootingStars.push({
+    x: rand(0, W * 0.8),
+    y: rand(0, H * 0.4),
+    vx: Math.cos(angle) * speed,
+    vy: Math.sin(angle) * speed,
+    life: 1,
+    decay: rand(0.012, 0.022),
+    tailLen: rand(80, 180),
+    hue: rand(160, 300), // 青→紫→玫红
+  });
+}
+
+/* ── 事件 ── */
+function onMouseMove(e: MouseEvent) {
+  mouse.x = e.clientX;
+  mouse.y = e.clientY;
+
+  if (!isDark() || reduceMotion) return;
+
+  const count = isMobile ? 2 : 4;
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      x: e.clientX + rand(-6, 6),
+      y: e.clientY + rand(-6, 6),
+      vx: rand(-1.2, 1.2),
+      vy: rand(-2, 0.4),
+      size: rand(0.8, 2.8),
+      life: 1,
+      decay: rand(0.018, 0.035),
+      hue: rand(170, 310), // 青 → 紫 → 玫红
+    });
+  }
+  // 限制粒子数量防止性能问题
+  if (particles.length > 300) particles = particles.slice(-300);
+}
+
+function onTouch(e: TouchEvent) {
+  const t = e.touches[0];
+  if (t) onMouseMove({ clientX: t.clientX, clientY: t.clientY } as MouseEvent);
+}
+
+window.addEventListener('mousemove', onMouseMove, { passive: true });
+window.addEventListener('touchmove', onTouch, { passive: true });
+window.addEventListener('resize', () => {
+  resize();
+  initStars();
+  if (reduceMotion && isDark()) renderStatic();
+}, { passive: true });
+
+/* ── 绘制 ── */
+function drawStars(t: number) {
+  for (const star of stars) {
+    // 漂移 + 边缘循环
+    star.x += star.vx;
+    star.y += star.vy;
+    if (star.x < -5) star.x = W + 5;
+    if (star.x > W + 5) star.x = -5;
+    if (star.y < -5) star.y = H + 5;
+    if (star.y > H + 5) star.y = -5;
+
+    const tw = Math.sin(t * star.twinkleSpeed * 60 + star.twinkleOffset);
+    const op = star.baseOpacity * (0.65 + tw * 0.35);
+    ctx.beginPath();
+    ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+    ctx.fillStyle = star.color;
+    ctx.globalAlpha = op;
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawNebula() {
+  // 平滑跟随鼠标
+  const spd = 0.06;
+  nebula.x += (mouse.x - nebula.x) * spd;
+  nebula.y += (mouse.y - nebula.y) * spd;
+
+  if (nebula.x < -1000) return;
+
+  nebulaHue = (nebulaHue + 0.18) % 360;
+
+  // 外层大光晕
+  const g1 = ctx.createRadialGradient(nebula.x, nebula.y, 0, nebula.x, nebula.y, 160);
+  g1.addColorStop(0,   `hsla(${nebulaHue},       80%, 65%, 0.10)`);
+  g1.addColorStop(0.4, `hsla(${nebulaHue + 50},  80%, 60%, 0.05)`);
+  g1.addColorStop(1,   'transparent');
+  ctx.fillStyle = g1;
+  ctx.fillRect(0, 0, W, H);
+
+  // 中心亮点
+  const g2 = ctx.createRadialGradient(nebula.x, nebula.y, 0, nebula.x, nebula.y, 40);
+  g2.addColorStop(0,   `hsla(${nebulaHue + 20}, 90%, 80%, 0.18)`);
+  g2.addColorStop(1,   'transparent');
+  ctx.fillStyle = g2;
+  ctx.fillRect(0, 0, W, H);
+}
+
+function drawParticles() {
+  particles = particles.filter(p => {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy -= 0.03; // 轻微上浮
+    p.life -= p.decay;
+    if (p.life <= 0) return false;
+
+    const r = p.size * p.life;
+    ctx.save();
+    ctx.shadowBlur = 8;
+    ctx.shadowColor = `hsl(${p.hue}, 90%, 70%)`;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+    ctx.fillStyle = `hsla(${p.hue}, 90%, 72%, ${p.life * 0.9})`;
+    ctx.fill();
+    ctx.restore();
+    return true;
+  });
+}
+
+function drawShootingStars() {
+  shootingStars = shootingStars.filter(s => {
+    s.x += s.vx;
+    s.y += s.vy;
+    s.life -= s.decay;
+    if (s.life <= 0) return false;
+
+    const tx = s.x - (s.vx / Math.hypot(s.vx, s.vy)) * s.tailLen * s.life;
+    const ty = s.y - (s.vy / Math.hypot(s.vx, s.vy)) * s.tailLen * s.life;
+
+    const grad = ctx.createLinearGradient(tx, ty, s.x, s.y);
+    grad.addColorStop(0, 'transparent');
+    grad.addColorStop(0.6, `hsla(${s.hue},     85%, 75%, ${s.life * 0.4})`);
+    grad.addColorStop(1,   `hsla(${s.hue + 40}, 90%, 90%, ${s.life})`);
+
+    ctx.save();
+    ctx.shadowBlur = 12;
+    ctx.shadowColor = `hsl(${s.hue + 40}, 90%, 80%)`;
+    ctx.beginPath();
+    ctx.moveTo(tx, ty);
+    ctx.lineTo(s.x, s.y);
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    // 头部亮点
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, 2.2 * s.life, 0, Math.PI * 2);
+    ctx.fillStyle = `hsla(${s.hue + 40}, 95%, 95%, ${s.life})`;
+    ctx.fill();
+    ctx.restore();
+
+    return s.x < W + 200 && s.y < H + 200;
+  });
+}
+
+/* ── 静态渲染（"减少动画"用户：只画一帧安静的星空）── */
+function renderStatic() {
+  ctx.clearRect(0, 0, W, H);
+  for (const star of stars) {
+    ctx.beginPath();
+    ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+    ctx.fillStyle = star.color;
+    ctx.globalAlpha = star.baseOpacity;
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ── 主循环（白天模式自动休眠，不再空转）── */
+function loop(ts: number) {
+  if (!isDark()) {
+    running = false;
+    ctx.clearRect(0, 0, W, H);
+    return;
+  }
+
+  ctx.clearRect(0, 0, W, H);
+
+  const t = ts * 0.001;
+  drawStars(t);
+  drawNebula();
+  drawParticles();
+  drawShootingStars();
+
+  // 随机流星（每 3-7 秒一颗）
+  if (ts - lastShoot > rand(3000, 7000)) {
+    spawnShootingStar();
+    lastShoot = ts;
+  }
+
+  requestAnimationFrame(loop);
+}
+
+function start() {
+  if (!isDark()) return;
+  if (reduceMotion) {
+    renderStatic();
+    return;
+  }
+  if (running) return;
+  running = true;
+  requestAnimationFrame(loop);
+}
+
+/* 监听主题切换：切到暗色时唤醒，切到亮色时循环自行停止 */
+new MutationObserver(() => {
+  if (isDark()) start();
+  else if (reduceMotion) ctx.clearRect(0, 0, W, H);
+}).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+/* ── 启动 ── */
+resize();
+initStars();
+nebula.x = window.innerWidth / 2;
+nebula.y = window.innerHeight / 2;
+start();
+</script>

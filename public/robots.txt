@@ -1,0 +1,23 @@
+User-agent: *
+Allow: /
+
+# AI 搜索引擎爬虫
+User-agent: GPTBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Googlebot
+Allow: /
+
+Sitemap: https://aitrealmaker.com/sitemap-index.xml
